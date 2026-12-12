@@ -317,15 +317,3 @@ export function downloadSVG(svgContent: string, filename = 'web-box-maker-laser.
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 8000);
 }
-
-export interface SvgStats {
-  byteSize:    number;
-  pathCount:   number;
-  colorGroups: number;
-}
-
-export function analyseSVG(svgContent: string): SvgStats {
-  const byteSize   = new TextEncoder().encode(svgContent).length;
-  const pathCount  = (svgContent.match(/<path/g) ?? []).length;
-  return { byteSize, pathCount, colorGroups: pathCount };
-}

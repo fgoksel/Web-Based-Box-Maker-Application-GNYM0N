@@ -2,6 +2,8 @@
   "name": "web-based-box-maker-application-gnym0n",
   "private": true,
   "version": "0.0.0",
+  "description": "Browser-based generator of laser-cut boxes: 3D preview, sheet layout and SVG export",
+  "author": "Ferhat Göksel",
   "type": "module",
   "scripts": {
     "dev": "vite",
