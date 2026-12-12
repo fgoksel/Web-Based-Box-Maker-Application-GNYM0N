@@ -38,15 +38,15 @@
                         <div class="section-title">Box Dimensions (mm)</div>
                         <div class="grid3">
                             <div class="field">
-                                <label>Width</label>
+                                <label for="bW">Width</label>
                                 <input type="number" id="bW" value="120" min="10" max="10000" step="1" autocomplete="off" />
                             </div>
                             <div class="field">
-                                <label>Depth</label>
+                                <label for="bD">Depth</label>
                                 <input type="number" id="bD" value="90" min="10" max="10000" step="1" autocomplete="off" />
                             </div>
                             <div class="field">
-                                <label>Height</label>
+                                <label for="bH">Height</label>
                                 <input type="number" id="bH" value="55" min="5" max="10000" step="1" autocomplete="off" />
                             </div>
                         </div>
@@ -56,25 +56,25 @@
                         <div class="section-title">Material Thickness (mm)</div>
                         <div class="grid3">
                             <div class="field">
-                                <label>Frame</label>
+                                <label for="tF">Frame</label>
                                 <input type="number" id="tF" value="3" min="0.5" max="100" step="0.1" autocomplete="off" />
                             </div>
                             <div class="field">
-                                <label>Base</label>
+                                <label for="tB">Base</label>
                                 <input type="number" id="tB" value="3" min="0.5" max="100" step="0.1" autocomplete="off" />
                             </div>
                             <div class="field">
-                                <label>Divider</label>
+                                <label for="tD">Divider</label>
                                 <input type="number" id="tD" value="3" min="0.5" max="100" step="0.1" autocomplete="off" />
                             </div>
                         </div>
                         <div class="grid2">
                             <div class="field">
-                                <label>Kerf (mm)</label>
+                                <label for="kerf">Kerf (mm)</label>
                                 <input type="number" id="kerf" value="0.10" min="0" max="5" step="0.01" autocomplete="off" />
                             </div>
                             <div class="field">
-                                <label>Fit Clearance (mm)</label>
+                                <label for="fitC">Fit Clearance (mm)</label>
                                 <input type="number" id="fitC" value="0" min="0" max="1" step="0.05" autocomplete="off" title="Extra play between a tab and its slot. 0 is an exact fit; larger is looser." />
                             </div>
                         </div>
@@ -84,37 +84,37 @@
                         <div class="section-title">Finger Joints</div>
                         <div class="grid2">
                             <div class="field">
-                                <label>Tab Style</label>
+                                <label for="tabStyle">Tab Style</label>
                                 <select id="tabStyle">
                                     <option value="finger">Finger Joints</option>
                                     <option value="none">Flat</option>
                                 </select>
                             </div>
                             <div class="field">
-                                <label>Min Tab Count</label>
+                                <label for="tabN">Min Tab Count</label>
                                 <input type="number" id="tabN" value="3" min="1" max="99" step="1" autocomplete="off" />
                             </div>
                         </div>
                         <div class="field" style="margin-top:10px">
-                            <label>Finger Width (mm, 0 = automatic)</label>
+                            <label for="tabW">Finger Width (mm, 0 = automatic)</label>
                             <input type="number" id="tabW" value="0" min="0" max="1000" step="0.5" autocomplete="off" />
                         </div>
                     </div>
 
                     <div class="section">
                         <div class="section-title">Lid</div>
-                        <div class="toggle-row" id="togLidRow">
+                        <div class="toggle-row" id="togLidRow" role="switch" tabindex="0" aria-checked="false">
                             <span>Generate Lid</span>
-                            <div class="toggle" id="togLid"></div>
+                            <div class="toggle" id="togLid" aria-hidden="true"></div>
                         </div>
                         <div class="sub" id="lidSub">
                             <div class="grid2">
                                 <div class="field">
-                                    <label>Lid Height (mm)</label>
+                                    <label for="lidH">Lid Height (mm)</label>
                                     <input type="number" id="lidH" value="12" min="3" max="10000" step="1" autocomplete="off" />
                                 </div>
                                 <div class="field">
-                                    <label>Tolerance (mm)</label>
+                                    <label for="lidTol">Tolerance (mm)</label>
                                     <input type="number" id="lidTol" value="0.2" min="0" max="50" step="0.05" autocomplete="off" />
                                 </div>
                             </div>
@@ -123,31 +123,31 @@
 
                     <div class="section">
                         <div class="section-title">Dividers</div>
-                        <div class="toggle-row" id="togDivRow">
+                        <div class="toggle-row" id="togDivRow" role="switch" tabindex="0" aria-checked="false">
                             <span>Enable Dividers</span>
-                            <div class="toggle" id="togDiv"></div>
+                            <div class="toggle" id="togDiv" aria-hidden="true"></div>
                         </div>
                         <div class="sub" id="divSub">
                             <div class="grid2">
                                 <div class="field">
-                                    <label>Columns</label>
+                                    <label for="dCols">Columns</label>
                                     <input type="number" id="dCols" value="2" min="1" max="50" step="1" autocomplete="off" />
                                 </div>
                                 <div class="field">
-                                    <label>Rows</label>
+                                    <label for="dRows">Rows</label>
                                     <input type="number" id="dRows" value="2" min="1" max="50" step="1" autocomplete="off" />
                                 </div>
                             </div>
                             <div class="field">
-                                <label>Divider Height (0 = full)</label>
+                                <label for="dH">Divider Height (0 = full)</label>
                                 <input type="number" id="dH" value="0" min="0" max="10000" step="1" autocomplete="off" />
                             </div>
                             <div class="field">
-                                <label>Column Widths (mm, left to right)</label>
+                                <label for="dColW">Column Widths (mm, left to right)</label>
                                 <input type="text" id="dColW" placeholder="empty = equal columns, e.g. 40, 30, 50" autocomplete="off" spellcheck="false" />
                             </div>
                             <div class="field">
-                                <label>Row Depths (mm, back to front)</label>
+                                <label for="dRowD">Row Depths (mm, back to front)</label>
                                 <input type="text" id="dRowD" placeholder="empty = equal rows, e.g. 25, 50" autocomplete="off" spellcheck="false" />
                             </div>
                             <button id="btnFitBox" style="width:100%;margin-top:8px" title="Set the box width and depth so the compartments fit exactly">Fit box size to compartments</button>
@@ -157,18 +157,18 @@
 
                     <div class="section">
                         <div class="section-title">Engraved Label</div>
-                        <div class="toggle-row" id="togLabelRow">
+                        <div class="toggle-row" id="togLabelRow" role="switch" tabindex="0" aria-checked="false">
                             <span>Engrave Text</span>
-                            <div class="toggle" id="togLabel"></div>
+                            <div class="toggle" id="togLabel" aria-hidden="true"></div>
                         </div>
                         <div class="sub" id="labelSub">
                             <div class="field">
-                                <label>Text</label>
+                                <label for="lblText">Text</label>
                                 <input type="text" id="lblText" maxlength="60" placeholder="e.g. TEA" autocomplete="off" spellcheck="false" />
                             </div>
                             <div class="grid2">
                                 <div class="field">
-                                    <label>Face</label>
+                                    <label for="lblFace">Face</label>
                                     <select id="lblFace">
                                         <option value="front">Front</option>
                                         <option value="back">Back</option>
@@ -179,7 +179,7 @@
                                     </select>
                                 </div>
                                 <div class="field">
-                                    <label>Text Height (mm)</label>
+                                    <label for="lblSize">Text Height (mm)</label>
                                     <input type="number" id="lblSize" value="8" min="1" max="500" step="0.5" autocomplete="off" />
                                 </div>
                             </div>
@@ -187,14 +187,14 @@
                     </div>
 
                     <div class="section">
-                        <div class="toggle-row" id="togLiveRow" title="Rebuild the model automatically when a value changes">
+                        <div class="toggle-row" id="togLiveRow" role="switch" tabindex="0" aria-checked="true" title="Rebuild the model automatically when a value changes">
                             <span>Update automatically</span>
-                            <div class="toggle on" id="togLive"></div>
+                            <div class="toggle on" id="togLive" aria-hidden="true"></div>
                         </div>
                         <button id="btnDefaults" style="width:100%;margin-top:8px">Reset to defaults</button>
                     </div>
 
-                    <div id="validMsg"></div>
+                    <div id="validMsg" role="status" aria-live="polite"></div>
 
                 </div>
             </div>
@@ -202,16 +202,16 @@
             <div class="viewport" id="viewport">
                 <div class="viewport-toolbar">
                     <div class="view-group">
-                        <button class="view-btn active" id="v3dBtn">3D View</button>
-                        <button class="view-btn" id="vFlatBtn">Sheet Layout</button>
+                        <button class="view-btn active" id="v3dBtn" aria-pressed="true">3D View</button>
+                        <button class="view-btn" id="vFlatBtn" aria-pressed="false">Sheet Layout</button>
                     </div>
                     <button class="toolbar-btn" id="btnReset" title="Reset orbit camera to default position">Reset Camera</button>
-                    <button class="toolbar-btn" id="btnWire" title="Toggle wireframe rendering for all panels">Wireframe</button>
-                    <button class="toolbar-btn" id="btnExplode" title="Spread panels apart for easier inspection">Explode</button>
+                    <button class="toolbar-btn" id="btnWire" aria-pressed="false" title="Toggle wireframe rendering for all panels">Wireframe</button>
+                    <button class="toolbar-btn" id="btnExplode" aria-pressed="false" title="Spread panels apart for easier inspection">Explode</button>
                 </div>
                 <div class="viewport-main">
-                    <canvas id="c3d"></canvas>
-                    <canvas id="cFlat" style="display:none"></canvas>
+                    <canvas id="c3d" role="img" aria-label="3D preview of the box"></canvas>
+                    <canvas id="cFlat" style="display:none" role="img" aria-label="Sheet layout of the parts"></canvas>
                     <div id="viewportEmptyState" aria-live="polite">
                         <div class="empty-state-icon">⬢</div>
                         <div class="empty-state-text">Click Generate to build your box</div>
@@ -219,7 +219,7 @@
                 </div>
                 <div class="statusbar">
                     <div class="status-dot" id="stDot"></div>
-                    <span id="stText">Ready — click Generate</span>
+                    <span id="stText" role="status">Ready — click Generate</span>
                     <div style="flex:1"></div>
                     <span id="stDims"></span>
                 </div>
@@ -233,7 +233,7 @@
                         <div class="section-title">Sheet Size</div>
                         <div class="grid2">
                             <div class="field">
-                                <label>Size</label>
+                                <label for="shSz">Size</label>
                                 <select id="shSz">
                                     <option value="A4">A4 297×210</option>
                                     <option value="A3" selected>A3 420×297</option>
@@ -243,51 +243,51 @@
                                 </select>
                             </div>
                             <div class="field">
-                                <label>Gap (mm)</label>
+                                <label for="shGap">Gap (mm)</label>
                                 <input type="number" id="shGap" value="2" min="0" max="100" step="0.5" autocomplete="off" />
                             </div>
                         </div>
                         <div class="field" style="margin-top:10px">
-                            <label>Packing Method</label>
+                            <label for="shAlg">Packing Method</label>
                             <select id="shAlg" title="How the parts are arranged on the sheet">
                                 <option value="maxrects">MaxRects (best fit)</option>
                                 <option value="skyline">Skyline (fastest)</option>
                                 <option value="guillotine">Guillotine</option>
                             </select>
                         </div>
-                        <div class="toggle-row" id="togSearchRow" style="margin-top:10px" title="Try many placement orders with every packing method and keep the tightest layout. Never worse than packing once; the chosen method then only breaks ties.">
+                        <div class="toggle-row" id="togSearchRow" role="switch" tabindex="0" aria-checked="false" style="margin-top:10px" title="Try many placement orders with every packing method and keep the tightest layout. Never worse than packing once; the chosen method then only breaks ties.">
                             <span>Search for a tighter layout</span>
-                            <div class="toggle" id="togSearch"></div>
+                            <div class="toggle" id="togSearch" aria-hidden="true"></div>
                         </div>
                         <div class="field" style="margin-top:8px">
-                            <label>Layouts to try</label>
+                            <label for="srchN">Layouts to try</label>
                             <input type="number" id="srchN" value="100" min="1" max="5000" step="50" autocomplete="off" title="How many different placement orders are tried, each with every method. More takes longer." />
                         </div>
                         <div class="sub-note" id="searchInfo" style="margin-top:6px;font-size:11px;opacity:.7">Search is off</div>
-                        <div class="toggle-row" id="togCommonRow" style="margin-top:10px" title="Cut a line once where two parts touch. The parts are spaced by the kerf so that their cuts lie on one another, and the Gap becomes the margin at the edge of the sheet.">
+                        <div class="toggle-row" id="togCommonRow" role="switch" tabindex="0" aria-checked="false" style="margin-top:10px" title="Cut a line once where two parts touch. The parts are spaced by the kerf so that their cuts lie on one another, and the Gap becomes the margin at the edge of the sheet.">
                             <span>Common-line cutting</span>
-                            <div class="toggle" id="togCommon"></div>
+                            <div class="toggle" id="togCommon" aria-hidden="true"></div>
                         </div>
                         <div class="sub-note" id="commonInfo" style="margin-top:6px;font-size:11px;opacity:.7">Common-line cutting is off</div>
                         <button id="btnTightGap" style="width:100%;margin-top:8px" title="Put the parts close together, so the laser has less distance to travel between them and less sheet is used. The gap is set to a small value based on the kerf, which you can change.">Tight spacing</button>
                         <div class="sub" id="customSheetSub">
                             <div class="grid2">
                                 <div class="field">
-                                    <label>Sheet Width (mm)</label>
+                                    <label for="shW">Sheet Width (mm)</label>
                                     <input type="number" id="shW" value="420" min="10" max="100000" step="1" autocomplete="off" />
                                 </div>
                                 <div class="field">
-                                    <label>Sheet Height (mm)</label>
+                                    <label for="shH">Sheet Height (mm)</label>
                                     <input type="number" id="shH" value="297" min="10" max="100000" step="1" autocomplete="off" />
                                 </div>
                             </div>
                         </div>
-                        <div class="toggle-row" id="togSepMatRow" style="margin-top:10px">
+                        <div class="toggle-row" id="togSepMatRow" role="switch" tabindex="0" aria-checked="false" style="margin-top:10px">
                             <span>Separate by Thickness</span>
-                            <div class="toggle" id="togSepMat"></div>
+                            <div class="toggle" id="togSepMat" aria-hidden="true"></div>
                         </div>
                         <div class="field" id="thicknessSelWrap" style="margin-top:8px;display:none">
-                            <label>Thickness Group View</label>
+                            <label for="thicknessSel">Thickness Group View</label>
                             <select id="thicknessSel"></select>
                             <div id="thicknessStats" style="margin-top:6px;font-size:11px;color:#a0adbd"></div>
                         </div>
@@ -324,17 +324,17 @@
                         <div class="section-title">Cutting</div>
                         <div class="grid2">
                             <div class="field">
-                                <label>Cutting Speed (mm/s)</label>
+                                <label for="cutSpd">Cutting Speed (mm/s)</label>
                                 <input type="number" id="cutSpd" value="10" min="0.1" max="5000" step="0.5" autocomplete="off" title="How fast your laser cuts this material. 10 mm/s is only a typical figure for thin plywood, so set your own." />
                             </div>
                             <div class="field">
-                                <label>Travel Speed (mm/s)</label>
+                                <label for="trvSpd">Travel Speed (mm/s)</label>
                                 <input type="number" id="trvSpd" value="200" min="1" max="5000" step="10" autocomplete="off" title="How fast the head moves without cutting. 200 mm/s is only a typical figure, so set your own." />
                             </div>
                         </div>
-                        <div class="toggle-row" id="togOptRow" style="margin-top:10px" title="Cut the parts in an order that keeps the head's travel short, and start each outline at its nearest corner">
+                        <div class="toggle-row" id="togOptRow" role="switch" tabindex="0" aria-checked="true" style="margin-top:10px" title="Cut the parts in an order that keeps the head's travel short, and start each outline at its nearest corner">
                             <span>Optimise cut order</span>
-                            <div class="toggle on" id="togOpt"></div>
+                            <div class="toggle on" id="togOpt" aria-hidden="true"></div>
                         </div>
                         <div class="summary-card" style="margin-top:10px">
                             <div class="summary-row">
@@ -378,12 +378,12 @@
     </div>
 
     <div id="jsonModal" class="modal-overlay">
-        <div class="modal">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jsonModalTitle">
             <div class="modal-header">
                 <span id="jsonModalTitle">JSON</span>
-                <button id="btnCloseModal">✕</button>
+                <button id="btnCloseModal" aria-label="Close">✕</button>
             </div>
-            <textarea id="jsonArea" spellcheck="false"></textarea>
+            <textarea id="jsonArea" spellcheck="false" aria-label="Project JSON"></textarea>
             <div id="jsonMsg" role="alert"></div>
             <div class="modal-footer">
                 <button id="btnApplyJSON">Apply JSON</button>
@@ -394,7 +394,7 @@
         </div>
     </div>
 
-    <div id="toast"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
     <script type="module" src="/src/main.ts"></script>
 </body>
 

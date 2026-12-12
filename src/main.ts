@@ -63,10 +63,14 @@ function setActionEnabled(id: string, enabled: boolean): void {
 
 function toggleOn(offEl: HTMLElement, on: boolean): void {
   offEl.classList.toggle('on', on);
+  // The row is the switch for the keyboard and for screen readers.
+  offEl.closest('.toggle-row')?.setAttribute('aria-checked', String(on));
 }
 
 function markFieldValid(id: string, valid: boolean): void {
-  el<HTMLElement>(id).classList.toggle('invalid-field', !valid);
+  const field = el<HTMLElement>(id);
+  field.classList.toggle('invalid-field', !valid);
+  field.setAttribute('aria-invalid', String(!valid));
 }
 
 /**
@@ -448,12 +452,16 @@ function setView(mode: ViewMode): void {
     cFlat.style.display = 'none';
     v3dBtn.classList.add('active');
     vFlatBtn.classList.remove('active');
+    v3dBtn.setAttribute('aria-pressed', 'true');
+    vFlatBtn.setAttribute('aria-pressed', 'false');
     if (boxRenderer) boxRenderer.paused = false;
   } else {
     c3d.style.display = 'none';
     cFlat.style.display = 'block';
     v3dBtn.classList.remove('active');
     vFlatBtn.classList.add('active');
+    v3dBtn.setAttribute('aria-pressed', 'false');
+    vFlatBtn.setAttribute('aria-pressed', 'true');
     if (boxRenderer) boxRenderer.paused = true;
 
     renderCurrentFlatPreview();
@@ -907,15 +915,21 @@ function showJsonMessage(lines: string[]): void {
   box.setAttribute('data-kind', lines.length ? 'error' : '');
 }
 
+let modalOpener: HTMLElement | null = null;
+
 function openJsonModal(initialValue: string, title: string): void {
   showJsonMessage([]);
   el<HTMLElement>('jsonModalTitle').textContent = title;
   el<HTMLTextAreaElement>('jsonArea').value = initialValue;
+  modalOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   el<HTMLElement>('jsonModal').style.display = 'flex';
+  el<HTMLTextAreaElement>('jsonArea').focus();
 }
 
 function closeJsonModal(): void {
   el<HTMLElement>('jsonModal').style.display = 'none';
+  modalOpener?.focus();
+  modalOpener = null;
 }
 
 function initUI(): void {
@@ -977,11 +991,13 @@ function initUI(): void {
     if (!boxRenderer) return;
     boxRenderer.wireframe = !boxRenderer.wireframe;
     el<HTMLButtonElement>('btnWire').classList.toggle('active', boxRenderer.wireframe);
+    el<HTMLButtonElement>('btnWire').setAttribute('aria-pressed', String(boxRenderer.wireframe));
   });
   el<HTMLButtonElement>('btnExplode').addEventListener('click', () => {
     if (!boxRenderer) return;
     boxRenderer.explode = !boxRenderer.explode;
     el<HTMLButtonElement>('btnExplode').classList.toggle('active', boxRenderer.explode);
+    el<HTMLButtonElement>('btnExplode').setAttribute('aria-pressed', String(boxRenderer.explode));
   });
 
   el<HTMLButtonElement>('btnGenerate').addEventListener('click', () => {
@@ -1135,11 +1151,25 @@ function initUI(): void {
     if (e.target === e.currentTarget) closeJsonModal();
   });
 
-  // Keyboard shortcut: Ctrl+Enter triggers Generate.
+  // The switches work with the keyboard too: Tab to reach one, Space or Enter to turn it.
+  for (const row of document.querySelectorAll<HTMLElement>('.toggle-row[role="switch"]')) {
+    row.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        row.click();
+      }
+    });
+  }
+
   document.addEventListener('keydown', (e) => {
+    // Keyboard shortcut: Ctrl+Enter triggers Generate.
     if (e.ctrlKey && e.key === 'Enter') {
       e.preventDefault();
       el<HTMLButtonElement>('btnGenerate').click();
+    }
+    // Escape closes the JSON dialog.
+    if (e.key === 'Escape' && el<HTMLElement>('jsonModal').style.display === 'flex') {
+      closeJsonModal();
     }
   });
 }
