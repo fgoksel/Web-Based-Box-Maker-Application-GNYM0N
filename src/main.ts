@@ -629,8 +629,7 @@ function regenerate3D(): void {
   geometry.panels.forEach(p => applyJointToPanel(p, params.joint));
   currentGeometry = geometry;
 
-  if (!boxRenderer) throw new Error('BoxRenderer not initialized');
-  boxRenderer.loadGeometry(geometry);
+  boxRenderer?.loadGeometry(geometry);
   setEmptyStateVisible(false);
 
   updateSummary(geometry, null);
@@ -1103,8 +1102,23 @@ function initUI(): void {
 
 function initRenderer(): void {
   const c3d = el<HTMLCanvasElement>('c3d');
-  boxRenderer = new BoxRenderer(c3d);
-  boxRenderer.start();
+  try {
+    boxRenderer = new BoxRenderer(c3d);
+    boxRenderer.start();
+  } catch {
+    // WebGL is missing or switched off. Only the 3D view needs it: the parts, the sheet layout and the exports
+    // work without it, so turn the 3D controls off and show the sheet layout instead of leaving the page dead.
+    boxRenderer = null;
+    const reason = '3D preview is not available: WebGL is not supported or is switched off in this browser';
+    for (const id of ['v3dBtn', 'btnReset', 'btnWire', 'btnExplode']) {
+      const button = el<HTMLButtonElement>(id);
+      button.disabled = true;
+      button.title = reason;
+    }
+    const hint = el<HTMLElement>('viewportEmptyState').querySelector('.empty-state-text');
+    if (hint) hint.textContent = `Click Generate to build your box. ${reason}; the sheet layout and the exports still work.`;
+    setView('flat');
+  }
 }
 
 function handleResize(): void {
@@ -1126,7 +1140,7 @@ window.addEventListener('DOMContentLoaded', () => {
   handleResize();
   window.addEventListener('resize', handleResize);
 
-  showStatus('Ready — click Generate');
+  showStatus(boxRenderer ? 'Ready — click Generate' : 'Ready — click Generate (no 3D view: WebGL is not available)');
   setStatusTone('ready');
   setEmptyStateVisible(true);
   setActionEnabled('btnSVG', false);
