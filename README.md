@@ -47,7 +47,7 @@ Everything runs in the browser. There is no server, no database and no account.
 
 ## Quick start
 
-You need **Node.js 20 or newer**.
+You need **Node.js 20.19 or newer** (or 22.12 or newer), which is what the build tool, Vite 8, requires.
 
 ```bash
 npm install      # install dependencies (once)
@@ -69,7 +69,9 @@ The build output in `dist/` is a plain static website that can be hosted anywher
 4. Choose a **sheet size** (or *Custom size* with its own width and height) and a gap in the right panel, pick a **packing method**, then run **Bin Packing**. Switch to **Sheet Layout** to see the arrangement and the sheet efficiency.
 5. Turn on **Separate by Thickness** if you cut different thicknesses from different sheets.
 6. **Export SVG** to get the cut file.
-7. **Export JSON** saves the design. **Import JSON** loads one back.
+7. **Export JSON** saves the design, as it is on screen, so it can be saved before the first Generate. **Import JSON** loads one back.
+
+**Keyboard.** Tab moves through the fields, the switches and the buttons; Space or Enter turns a switch on or off, Ctrl+Enter runs Generate, and Esc closes the import window. Every field has a label that names it, a field with a wrong value is marked as invalid, and the reason is announced to screen readers.
 
 **Cutting time.** After packing, the *Cutting* section on the right shows the length that will be cut, the travel of the head without cutting for the parts in their listed order and in the optimised order, and an estimated time. The time uses the *Cutting Speed* and *Travel Speed* you type; the starting values (10 and 200 mm/s) are only typical figures, so enter your machine's own. *Optimise cut order* decides the order in the exported SVG. **Tight spacing** next to the packing method sets the gap between parts to twice the kerf, at least 1 mm, which keeps a thin web of material between them; you can type any other gap.
 
@@ -79,7 +81,7 @@ The build output in `dist/` is a plain static website that can be hosted anywher
 
 **Compartment sizes.** With dividers on, leave *Column Widths* and *Row Depths* empty for equal compartments, or type exact sizes such as `40, 30, 50` (columns run left to right, rows back to front). The sizes plus the divider thicknesses must add up to the inside of the box. If they don't, the message says what inside size is needed, and **Fit box size to compartments** sets the box width and depth for you. A small summary under the fields lists the resulting compartment sizes.
 
-Changing a value after the first **Generate** updates the model automatically (switch *Update automatically* off to disable this). **Reset to defaults** restores the starting values. *Finger Width* sets a fixed finger width instead of the automatic one. On a narrow screen the three columns stack and the page scrolls.
+Changing a value after the first **Generate** updates the model automatically (switch *Update automatically* off to disable this). **Reset to defaults** restores the starting values. *Finger Width* sets a fixed finger width instead of the automatic one. On a narrow screen the three columns stack and the page scrolls. **Ctrl+Enter** runs **Generate** from anywhere on the page.
 
 All measurements are in millimetres.
 
@@ -111,6 +113,7 @@ src/
     cutting.ts              Cut order, travel and time estimate
     SvgEngine.ts            SVG generation and download
   utils/ProjectIO.ts        Default values, JSON export and import
+  utils/limits.ts           The allowed range of every number, used by the page and the importer
   ui/style.css              Styling
   __tests__/                Automated tests
 ```
@@ -352,15 +355,24 @@ The controller rejects a design before generating when:
 - kerf is negative, or the fit clearance is outside 0 to 1 mm
 - the tab count, divider columns or divider rows are not whole numbers of at least 1
 - the walls would leave no interior (width or depth `≤ 2·tF`, or height `≤ tB`)
+- the finger width or the divider height override is negative, the lid height is not greater than zero, or the lid tolerance is negative
 - the lid is not taller than the base thickness
 - an enabled label is empty, too large for its face, or on the top without a lid
 - the dividers do not fit (a compartment would have zero or negative size, or typed compartment sizes do not add up to the inside of the box) or are taller than the interior
+
+The sheet and cutting settings are checked as well. A design is also rejected when:
+
+- the gap between parts is negative, or a custom sheet has a width or height that is not greater than zero
+- the cutting speed or the travel speed is not greater than zero
+- *Layouts to try* is not a whole number from 1 to 5000
+
+Every number also has an upper limit, the same on the page and when a file is imported (the limits are written once, in `src/utils/limits.ts`): box sizes and the lid height up to 10000 mm, thicknesses up to 100 mm, kerf up to 5 mm, finger width up to 1000 mm, 1 to 99 fingers per edge, up to 50 divider columns and rows, at most 50 typed compartment sizes in a list and each up to 10000 mm, divider height up to 10000 mm, lid tolerance up to 50 mm, label text height up to 500 mm, gap up to 100 mm, a custom sheet up to 100000 mm on a side, and speeds up to 5000 mm/s. A design that the page accepts can therefore always be saved and loaded again. Typed compartment sizes are only used, checked and saved while the dividers are on.
 
 Invalid fields are highlighted and the reason is shown.
 
 ### Importing a JSON file
 
-An imported file is validated field by field before anything is applied. All problems are collected and listed together, each naming the exact field, for example `params.material.kerf is missing` or `params.joint.style must be one of finger, box, dovetail, none (got "zigzag")`.
+An imported file is validated field by field before anything is applied. All problems are collected and listed together, each naming the exact field, for example `params.material.kerf is missing` or `params.joint.style must be one of finger, none (got "zigzag")`.
 
 - **Structure:** the file must be a JSON object with a `params` object. Empty, broken or oversized input (over 1 MB) is rejected.
 - **Types:** numbers must be real numbers (JSON `null`, text and `NaN`-like values are rejected), flags must be `true` or `false`, and each section must be an object.
@@ -422,7 +434,19 @@ The assembly and random-box tests take a while because they sample the box volum
 11. Final integration and stability review
 12. Documentation
 
-After the first version, the joints were reworked so that mating edges are complementary and verified by the assembly tests, and the dividers were made to interlock.
+After the first version the work continued in separate steps, each developed on its own branch and merged into `main`:
+
+- The joints were reworked so that mating edges are complementary and verified by the assembly tests, and the dividers were made to interlock.
+- Imported project files are validated field by field.
+- Interface: custom sheet size, finger width, live update, reset to defaults and a narrow-screen layout.
+- Dividers take exact compartment sizes; the unused inset panels were removed.
+- Joint styles that cannot be laser cut were removed, and the fit clearance was added.
+- Engraved text labels.
+- The MaxRects and Skyline packing methods with a benchmark, and random-box tests.
+- A cutting-order optimiser and a cutting-time estimate.
+- Recognising and grouping equal parts, and the layout search.
+- Exact rectangle decomposition of outlines (packing by the true outline was assessed and not adopted).
+- Common-line cutting.
 
 ---
 
