@@ -376,12 +376,14 @@ body {
     min-height: 36px;
 }
 
+/* A closed section is hidden for the keyboard and screen readers too, not only to the eye. */
 .sub {
     max-height: 0;
     overflow: hidden;
     opacity: 0;
     transform: translateY(-4px);
-    transition: max-height 220ms ease, opacity 180ms ease, transform 180ms ease, margin-top 180ms ease;
+    visibility: hidden;
+    transition: max-height 220ms ease, opacity 180ms ease, transform 180ms ease, margin-top 180ms ease, visibility 0s linear 220ms;
     margin-top: 0;
 }
 
@@ -390,6 +392,14 @@ body {
     opacity: 1;
     transform: translateY(0);
     margin-top: 8px;
+    visibility: visible;
+    transition: max-height 220ms ease, opacity 180ms ease, transform 180ms ease, margin-top 180ms ease, visibility 0s;
+}
+
+.toggle-row:focus-visible,
+button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 .toggle {
