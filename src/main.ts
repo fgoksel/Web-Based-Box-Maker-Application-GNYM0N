@@ -76,7 +76,6 @@ interface UIValidationResult {
 
 let currentParams: BoxParams | null = null;
 let currentGeometry: BoxGeometry | null = null;
-let currentSheet: SheetConfig | null = null;
 let currentLayout: SheetLayout | null = null;
 let currentGroupedLayouts: GroupedSheetLayout[] | null = null;
 let currentThicknessView = '__all__';
@@ -638,7 +637,6 @@ function regenerate3D(): void {
   showStatus('Generated — click Run Bin Packing');
   setValidMessage('Geometry generated successfully', 'ok');
 
-  currentSheet = readSheetFromUI();
   currentLayout = null;
   currentGroupedLayouts = null;
   currentThicknessView = '__all__';
@@ -668,7 +666,6 @@ function runPacking(): void {
   }
 
   const sheet = readSheetFromUI();
-  currentSheet = sheet;
 
   if (separateByThicknessEnabled()) {
     const grouped = packPanelsByThickness(currentGeometry.panels, sheet, currentGeometry.params.material);
@@ -740,19 +737,15 @@ function doExportSVG(): void {
 
 function doExportProjectJSON(): void {
   const validation = validateUI(true);
-  if (!validation.valid) {
+  if (!validation.valid || !validation.params) {
     setStatusTone('error');
     return;
   }
 
-  if (!currentParams) {
-    setValidMessage('Generate geometry first', 'error');
-    setStatusTone('error');
-    return;
-  }
-  const sheet = currentSheet ?? readSheetFromUI();
-  currentSheet = sheet;
-  const json = exportProject(currentParams, sheet);
+  // The file holds what is on screen, so the box does not have to be generated first. The cutting speeds and the
+  // cut order do not trigger a new packing, and with automatic update off nothing else does either, so values kept
+  // from the last packing would be stale.
+  const json = exportProject(validation.params, readSheetFromUI());
   downloadJSON(json);
   notifyUser({
     status: 'Project JSON downloaded',
@@ -1054,7 +1047,6 @@ function initUI(): void {
 
     applyProjectToUI(res.project);
     currentParams = res.project.params;
-    currentSheet = res.project.sheet;
     currentLayout = null;
     highlightSeq = null;
 
