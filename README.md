@@ -53,7 +53,7 @@ You need **Node.js 20 or newer**.
 npm install      # install dependencies (once)
 npm run dev      # start the app, then open the printed address (http://localhost:5173)
 npm test         # run the automated tests
-npm run benchmark  # compare the packing methods and the cutting time on 300 random boxes
+npm run benchmark  # compare the packing methods, the layout search, the cutting time and shared cut lines on 300 random boxes
 npm run build    # type-check and build a static version into dist/
 ```
 
@@ -374,7 +374,7 @@ An imported file is validated field by field before anything is applied. All pro
 
 ```bash
 npm test             # all tests
-npm run benchmark    # only the three benchmarks, with their tables printed
+npm run benchmark    # only the four benchmarks (packing, cutting, layout search, shared cuts), with their tables printed
 ```
 
 There are about 310 automated tests. They cover:
