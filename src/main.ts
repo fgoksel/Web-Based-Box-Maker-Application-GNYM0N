@@ -2,6 +2,7 @@ import { buildBoxGeometry } from './geometry/GeometryEngine';
 import { applyJointToPanel } from './geometry/JointEngine';
 import { layoutCompartments, parseSizeList } from './geometry/compartments';
 import { labelIssue } from './geometry/label';
+import { LIMITS, rangeProblem, type Range } from './utils/limits';
 import { BoxRenderer } from './rendering/BoxRenderer';
 import type { BoxParams, BoxGeometry, CommonLineConfig, CuttingConfig, LayoutSearchConfig, Panel, SheetConfig, SheetLayout } from './models/types';
 import {
@@ -66,6 +67,22 @@ function toggleOn(offEl: HTMLElement, on: boolean): void {
 
 function markFieldValid(id: string, valid: boolean): void {
   el<HTMLElement>(id).classList.toggle('invalid-field', !valid);
+}
+
+/**
+ * Checks one number against its range, marks the field, and adds the message that fits what is wrong.
+ * The ranges are the ones the importer uses, so what passes here can be saved and loaded again.
+ */
+function checkField(
+  errors: string[],
+  id: string,
+  value: number,
+  range: Range,
+  messages: { low: string; high: string },
+): void {
+  const problem = rangeProblem(value, range);
+  markFieldValid(id, problem === null);
+  if (problem) errors.push(problem === 'high' ? messages.high : messages.low);
 }
 
 interface UIValidationResult {
@@ -143,8 +160,9 @@ function readBoxParamsFromUI(): BoxParams {
   params.divider.columns = num('dCols');
   params.divider.rows = num('dRows');
   params.divider.heightOverride = num('dH');
-  params.divider.columnWidths = parseSizeList(el<HTMLInputElement>('dColW').value);
-  params.divider.rowDepths = parseSizeList(el<HTMLInputElement>('dRowD').value);
+  // The typed sizes only matter while the dividers are on, so they are not checked or saved otherwise.
+  params.divider.columnWidths = divEnabled ? parseSizeList(el<HTMLInputElement>('dColW').value) : [];
+  params.divider.rowDepths = divEnabled ? parseSizeList(el<HTMLInputElement>('dRowD').value) : [];
 
   params.label.enabled = el<HTMLElement>('togLabel').classList.contains('on');
   params.label.text = el<HTMLInputElement>('lblText').value;
@@ -157,54 +175,61 @@ function readBoxParamsFromUI(): BoxParams {
 function validateParams(params: BoxParams): UIValidationResult {
   const errors: string[] = [];
 
-  const positiveFields: Array<[number, string, string]> = [
-    [params.width, 'Width', 'bW'],
-    [params.depth, 'Depth', 'bD'],
-    [params.height, 'Height', 'bH'],
-    [params.material.frameThickness, 'Frame thickness', 'tF'],
-    [params.material.baseThickness, 'Base thickness', 'tB'],
-    [params.material.dividerThickness, 'Divider thickness', 'tD'],
+  const sizeFields: Array<[number, string, string, Range]> = [
+    [params.width, 'Width', 'bW', LIMITS.dimension],
+    [params.depth, 'Depth', 'bD', LIMITS.dimension],
+    [params.height, 'Height', 'bH', LIMITS.dimension],
+    [params.material.frameThickness, 'Frame thickness', 'tF', LIMITS.thickness],
+    [params.material.baseThickness, 'Base thickness', 'tB', LIMITS.thickness],
+    [params.material.dividerThickness, 'Divider thickness', 'tD', LIMITS.thickness],
   ];
-
-  for (const [val, name, id] of positiveFields) {
-    const ok = Number.isFinite(val) && val > 0;
-    markFieldValid(id, ok);
-    if (!ok) errors.push(`${name} must be greater than 0`);
+  for (const [val, name, id, range] of sizeFields) {
+    checkField(errors, id, val, range, {
+      low: `${name} must be greater than 0`,
+      high: `${name} must be at most ${range.max} mm`,
+    });
   }
 
-  const kerfOk = Number.isFinite(params.material.kerf) && params.material.kerf >= 0;
-  markFieldValid('kerf', kerfOk);
-  if (!kerfOk) errors.push('Kerf must be 0 or greater');
+  checkField(errors, 'kerf', params.material.kerf, LIMITS.kerf, {
+    low: 'Kerf must be 0 or greater',
+    high: `Kerf must be at most ${LIMITS.kerf.max} mm`,
+  });
 
-  const fitOk = Number.isFinite(params.material.fitClearance) && params.material.fitClearance >= 0 && params.material.fitClearance <= 1;
-  markFieldValid('fitC', fitOk);
-  if (!fitOk) errors.push('Fit clearance must be between 0 and 1 mm');
+  const fitMessage = `Fit clearance must be between ${LIMITS.fitClearance.min} and ${LIMITS.fitClearance.max} mm`;
+  checkField(errors, 'fitC', params.material.fitClearance, LIMITS.fitClearance, { low: fitMessage, high: fitMessage });
 
-  const tabOk = Number.isInteger(params.joint.minTabCount) && params.joint.minTabCount >= 1;
-  markFieldValid('tabN', tabOk);
-  if (!tabOk) errors.push('Min tab count must be an integer >= 1');
+  checkField(errors, 'tabN', params.joint.minTabCount, LIMITS.tabCount, {
+    low: 'Min tab count must be an integer >= 1',
+    high: `Min tab count must be at most ${LIMITS.tabCount.max}`,
+  });
 
-  const fingerOk = Number.isFinite(params.joint.tabWidthOverride) && params.joint.tabWidthOverride >= 0;
-  markFieldValid('tabW', fingerOk);
-  if (!fingerOk) errors.push('Finger width must be 0 (automatic) or greater');
+  checkField(errors, 'tabW', params.joint.tabWidthOverride, LIMITS.tabWidth, {
+    low: 'Finger width must be 0 (automatic) or greater',
+    high: `Finger width must be at most ${LIMITS.tabWidth.max} mm`,
+  });
 
-  const colsOk = Number.isInteger(params.divider.columns) && params.divider.columns >= 1;
-  const rowsOk = Number.isInteger(params.divider.rows) && params.divider.rows >= 1;
-  markFieldValid('dCols', colsOk);
-  markFieldValid('dRows', rowsOk);
-  if (!colsOk) errors.push('Divider columns must be an integer >= 1');
-  if (!rowsOk) errors.push('Divider rows must be an integer >= 1');
+  checkField(errors, 'dCols', params.divider.columns, LIMITS.compartmentCount, {
+    low: 'Divider columns must be an integer >= 1',
+    high: `Divider columns must be at most ${LIMITS.compartmentCount.max}`,
+  });
+  checkField(errors, 'dRows', params.divider.rows, LIMITS.compartmentCount, {
+    low: 'Divider rows must be an integer >= 1',
+    high: `Divider rows must be at most ${LIMITS.compartmentCount.max}`,
+  });
 
-  const dHOk = Number.isFinite(params.divider.heightOverride) && params.divider.heightOverride >= 0;
-  markFieldValid('dH', dHOk);
-  if (!dHOk) errors.push('Divider height override must be >= 0');
+  checkField(errors, 'dH', params.divider.heightOverride, LIMITS.dividerHeight, {
+    low: 'Divider height override must be >= 0',
+    high: `Divider height override must be at most ${LIMITS.dividerHeight.max} mm`,
+  });
 
-  const lidHOk = Number.isFinite(params.lid.height) && params.lid.height > 0;
-  const lidTolOk = Number.isFinite(params.lid.tolerance) && params.lid.tolerance >= 0;
-  markFieldValid('lidH', lidHOk);
-  markFieldValid('lidTol', lidTolOk);
-  if (!lidHOk) errors.push('Lid height must be greater than 0');
-  if (!lidTolOk) errors.push('Lid tolerance must be >= 0');
+  checkField(errors, 'lidH', params.lid.height, LIMITS.lidHeight, {
+    low: 'Lid height must be greater than 0',
+    high: `Lid height must be at most ${LIMITS.lidHeight.max} mm`,
+  });
+  checkField(errors, 'lidTol', params.lid.tolerance, LIMITS.lidTolerance, {
+    low: 'Lid tolerance must be >= 0',
+    high: `Lid tolerance must be at most ${LIMITS.lidTolerance.max} mm`,
+  });
 
   const iW = params.width - 2 * params.material.frameThickness;
   const iD = params.depth - 2 * params.material.frameThickness;
@@ -234,13 +259,27 @@ function validateParams(params: BoxParams): UIValidationResult {
     markFieldValid('dRowD', !params.divider.rowDepths.length || !rowLayout.error);
     if (colLayout.error) errors.push(`Columns: ${colLayout.error}`);
     if (rowLayout.error) errors.push(`Rows: ${rowLayout.error}`);
+    for (const [list, id, name] of [
+      [params.divider.columnWidths, 'dColW', 'column widths'],
+      [params.divider.rowDepths, 'dRowD', 'row depths'],
+    ] as const) {
+      if (list.length > LIMITS.compartmentSizes) {
+        markFieldValid(id, false);
+        errors.push(`At most ${LIMITS.compartmentSizes} ${name} can be typed`);
+      } else if (list.some(v => rangeProblem(v, LIMITS.compartmentSize) === 'high')) {
+        markFieldValid(id, false);
+        errors.push(`Each of the ${name} must be at most ${LIMITS.compartmentSize.max} mm`);
+      }
+    }
   }
 
   const issue = errors.length === 0 ? labelIssue(params) : null;
+  const sizeTooBig = params.label.enabled && rangeProblem(params.label.fontSize, LIMITS.labelSize) === 'high';
   markFieldValid('lblText', issue?.field !== 'text');
-  markFieldValid('lblSize', issue?.field !== 'size');
+  markFieldValid('lblSize', issue?.field !== 'size' && !sizeTooBig);
   markFieldValid('lblFace', issue?.field !== 'face');
   if (issue) errors.push(issue.message);
+  else if (sizeTooBig) errors.push(`Label size must be at most ${LIMITS.labelSize.max} mm`);
 
   return { valid: errors.length === 0, params: errors.length ? null : params, errors };
 }
@@ -289,29 +328,33 @@ function fitBoxToCompartments(): void {
 
 function validateSheetUI(): string[] {
   const errors: string[] = [];
+  const read = (id: string) => Number(el<HTMLInputElement>(id).value);
 
-  const gapOk = Number.isFinite(Number(el<HTMLInputElement>('shGap').value)) && Number(el<HTMLInputElement>('shGap').value) >= 0;
-  markFieldValid('shGap', gapOk);
-  if (!gapOk) errors.push('Sheet gap must be 0 or greater');
+  checkField(errors, 'shGap', read('shGap'), LIMITS.sheetGap, {
+    low: 'Sheet gap must be 0 or greater',
+    high: `Sheet gap must be at most ${LIMITS.sheetGap.max} mm`,
+  });
 
   for (const [id, name] of [['cutSpd', 'Cutting speed'], ['trvSpd', 'Travel speed']] as const) {
-    const v = Number(el<HTMLInputElement>(id).value);
-    const ok = Number.isFinite(v) && v > 0;
-    markFieldValid(id, ok);
-    if (!ok) errors.push(`${name} must be greater than 0`);
+    checkField(errors, id, read(id), LIMITS.speed, {
+      low: `${name} must be greater than 0`,
+      high: `${name} must be at most ${LIMITS.speed.max} mm/s`,
+    });
   }
 
-  const nSearch = Number(el<HTMLInputElement>('srchN').value);
-  const searchOk = Number.isInteger(nSearch) && nSearch >= 1 && nSearch <= 5000;
-  markFieldValid('srchN', searchOk);
-  if (!searchOk) errors.push('Layouts to try must be a whole number from 1 to 5000');
+  const searchMessage = `Layouts to try must be a whole number from ${LIMITS.searchLayouts.min} to ${LIMITS.searchLayouts.max}`;
+  checkField(errors, 'srchN', read('srchN'), LIMITS.searchLayouts, { low: searchMessage, high: searchMessage });
 
   const custom = el<HTMLSelectElement>('shSz').value === 'custom';
   for (const [id, name] of [['shW', 'Sheet width'], ['shH', 'Sheet height']] as const) {
-    const v = Number(el<HTMLInputElement>(id).value);
-    const ok = !custom || (Number.isFinite(v) && v > 0);
-    markFieldValid(id, ok);
-    if (!ok) errors.push(`${name} must be greater than 0`);
+    if (custom) {
+      checkField(errors, id, read(id), LIMITS.sheetSide, {
+        low: `${name} must be greater than 0`,
+        high: `${name} must be at most ${LIMITS.sheetSide.max} mm`,
+      });
+    } else {
+      markFieldValid(id, true);
+    }
   }
   return errors;
 }

@@ -2,6 +2,7 @@ import { layoutCompartments } from '../geometry/compartments';
 import { labelProblem } from '../geometry/label';
 import { DEFAULT_CUTTING } from '../svg/cutting';
 import { DEFAULT_SEARCH } from '../svg/layoutSearch';
+import { LIMITS } from './limits';
 import type {
   BoxMakerProject,
   BoxParams,
@@ -154,16 +155,16 @@ class Reader {
       this.errors.push(`${where} must be a list of numbers (got ${describe(v)})`);
       return [];
     }
-    if (v.length > 50) {
-      this.errors.push(`${where} has too many entries (maximum 50)`);
+    if (v.length > LIMITS.compartmentSizes) {
+      this.errors.push(`${where} has too many entries (maximum ${LIMITS.compartmentSizes})`);
       return [];
     }
     const out: number[] = [];
     v.forEach((item, n) => {
       if (typeof item !== 'number' || !Number.isFinite(item)) {
         this.errors.push(`${where}[${n}] must be a number (got ${describe(item)})`);
-      } else if (!(item > 0) || item > 10000) {
-        this.errors.push(`${where}[${n}] must be greater than 0 and at most 10000 (got ${item})`);
+      } else if (!(item > LIMITS.compartmentSize.above) || item > LIMITS.compartmentSize.max) {
+        this.errors.push(`${where}[${n}] must be greater than ${LIMITS.compartmentSize.above} and at most ${LIMITS.compartmentSize.max} (got ${item})`);
       } else {
         out.push(item);
       }
@@ -236,8 +237,8 @@ function readJointStyle(r: Reader, joint: Obj, path: string, fallback: BoxParams
   return r.oneOf(joint, 'style', path, TAB_STYLES, fallback);
 }
 
-const DIM = { above: 0, max: 10000 };
-const THICKNESS = { above: 0, max: 100 };
+const DIM = LIMITS.dimension;
+const THICKNESS = LIMITS.thickness;
 
 function readParams(r: Reader, src: Obj): BoxParams {
   const d = defaultBoxParams();
@@ -263,12 +264,12 @@ function readParams(r: Reader, src: Obj): BoxParams {
       frameThickness: r.number(material, 'frameThickness', mp, d.material.frameThickness, THICKNESS),
       baseThickness: r.number(material, 'baseThickness', mp, d.material.baseThickness, THICKNESS),
       dividerThickness: r.number(material, 'dividerThickness', mp, d.material.dividerThickness, THICKNESS),
-      kerf: r.number(material, 'kerf', mp, d.material.kerf, { min: 0, max: 5 }),
+      kerf: r.number(material, 'kerf', mp, d.material.kerf, LIMITS.kerf),
       // Added after the first file format, so files without it are fine.
       fitClearance:
         material.fitClearance === undefined
           ? d.material.fitClearance
-          : r.number(material, 'fitClearance', mp, d.material.fitClearance, { min: 0, max: 1 }),
+          : r.number(material, 'fitClearance', mp, d.material.fitClearance, LIMITS.fitClearance),
     };
   }
 
@@ -278,8 +279,8 @@ function readParams(r: Reader, src: Obj): BoxParams {
     r.unknownKeys(joint, jp, ['style', 'minTabCount', 'tabWidthOverride']);
     params.joint = {
       style: readJointStyle(r, joint, jp, d.joint.style),
-      minTabCount: r.number(joint, 'minTabCount', jp, d.joint.minTabCount, { min: 1, max: 99, integer: true }),
-      tabWidthOverride: r.number(joint, 'tabWidthOverride', jp, d.joint.tabWidthOverride, { min: 0, max: 1000 }),
+      minTabCount: r.number(joint, 'minTabCount', jp, d.joint.minTabCount, LIMITS.tabCount),
+      tabWidthOverride: r.number(joint, 'tabWidthOverride', jp, d.joint.tabWidthOverride, LIMITS.tabWidth),
     };
   }
 
@@ -289,11 +290,11 @@ function readParams(r: Reader, src: Obj): BoxParams {
     r.unknownKeys(divider, dp, ['enabled', 'columns', 'rows', 'columnWidths', 'rowDepths', 'heightOverride']);
     params.divider = {
       enabled: r.boolean(divider, 'enabled', dp, d.divider.enabled),
-      columns: r.number(divider, 'columns', dp, d.divider.columns, { min: 1, max: 50, integer: true }),
-      rows: r.number(divider, 'rows', dp, d.divider.rows, { min: 1, max: 50, integer: true }),
+      columns: r.number(divider, 'columns', dp, d.divider.columns, LIMITS.compartmentCount),
+      rows: r.number(divider, 'rows', dp, d.divider.rows, LIMITS.compartmentCount),
       columnWidths: r.sizeList(divider, 'columnWidths', dp),
       rowDepths: r.sizeList(divider, 'rowDepths', dp),
-      heightOverride: r.number(divider, 'heightOverride', dp, d.divider.heightOverride, { min: 0, max: 10000 }),
+      heightOverride: r.number(divider, 'heightOverride', dp, d.divider.heightOverride, LIMITS.dividerHeight),
     };
   }
 
@@ -303,8 +304,8 @@ function readParams(r: Reader, src: Obj): BoxParams {
     r.unknownKeys(lid, lp, ['enabled', 'height', 'tolerance']);
     params.lid = {
       enabled: r.boolean(lid, 'enabled', lp, d.lid.enabled),
-      height: r.number(lid, 'height', lp, d.lid.height, DIM),
-      tolerance: r.number(lid, 'tolerance', lp, d.lid.tolerance, { min: 0, max: 50 }),
+      height: r.number(lid, 'height', lp, d.lid.height, LIMITS.lidHeight),
+      tolerance: r.number(lid, 'tolerance', lp, d.lid.tolerance, LIMITS.lidTolerance),
     };
   }
 
@@ -314,9 +315,9 @@ function readParams(r: Reader, src: Obj): BoxParams {
     r.unknownKeys(label, lp, ['enabled', 'text', 'face', 'fontSize']);
     params.label = {
       enabled: r.boolean(label, 'enabled', lp, d.label.enabled),
-      text: r.string(label, 'text', lp, d.label.text, 200),
+      text: r.string(label, 'text', lp, d.label.text, LIMITS.labelTextLength),
       face: r.oneOf(label, 'face', lp, LABEL_FACES, d.label.face),
-      fontSize: r.number(label, 'fontSize', lp, d.label.fontSize, { above: 0, max: 500 }),
+      fontSize: r.number(label, 'fontSize', lp, d.label.fontSize, LIMITS.labelSize),
     };
   }
 
@@ -333,8 +334,8 @@ function readCutting(r: Reader, src: unknown): CuttingConfig {
   r.unknownKeys(src, 'sheet.cutting', ['optimise', 'cutSpeed', 'travelSpeed']);
   return {
     optimise: r.boolean(src, 'optimise', 'sheet.cutting', DEFAULT_CUTTING.optimise),
-    cutSpeed: r.number(src, 'cutSpeed', 'sheet.cutting', DEFAULT_CUTTING.cutSpeed, { above: 0, max: 5000 }),
-    travelSpeed: r.number(src, 'travelSpeed', 'sheet.cutting', DEFAULT_CUTTING.travelSpeed, { above: 0, max: 5000 }),
+    cutSpeed: r.number(src, 'cutSpeed', 'sheet.cutting', DEFAULT_CUTTING.cutSpeed, LIMITS.speed),
+    travelSpeed: r.number(src, 'travelSpeed', 'sheet.cutting', DEFAULT_CUTTING.travelSpeed, LIMITS.speed),
   };
 }
 
@@ -348,7 +349,7 @@ function readSearch(r: Reader, src: unknown): LayoutSearchConfig {
   r.unknownKeys(src, 'sheet.search', ['enabled', 'candidates']);
   return {
     enabled: r.boolean(src, 'enabled', 'sheet.search', DEFAULT_SEARCH.enabled),
-    candidates: r.number(src, 'candidates', 'sheet.search', DEFAULT_SEARCH.candidates, { min: 1, max: 5000, integer: true }),
+    candidates: r.number(src, 'candidates', 'sheet.search', DEFAULT_SEARCH.candidates, LIMITS.searchLayouts),
   };
 }
 
@@ -381,9 +382,9 @@ function readSheet(r: Reader, src: unknown): SheetConfig {
     // Files saved before there was a choice were packed with guillotine, so they keep it.
     algorithm: src.algorithm === undefined ? 'guillotine' : r.oneOf(src, 'algorithm', 'sheet', PACKING_ALGORITHMS, d.algorithm ?? 'maxrects'),
     size: r.oneOf(src, 'size', 'sheet', SHEET_SIZES, d.size),
-    width: r.number(src, 'width', 'sheet', d.width, { above: 0, max: 100000 }),
-    height: r.number(src, 'height', 'sheet', d.height, { above: 0, max: 100000 }),
-    gap: r.number(src, 'gap', 'sheet', d.gap, { min: 0, max: 100 }),
+    width: r.number(src, 'width', 'sheet', d.width, LIMITS.sheetSide),
+    height: r.number(src, 'height', 'sheet', d.height, LIMITS.sheetSide),
+    gap: r.number(src, 'gap', 'sheet', d.gap, LIMITS.sheetGap),
   };
 }
 
