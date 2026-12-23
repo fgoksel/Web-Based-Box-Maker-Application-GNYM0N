@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { defaultBoxParams, defaultSheetConfig } from '../utils/ProjectIO';
 import { buildBoxGeometry } from '../geometry/GeometryEngine';
-import { packPanels } from '../svg/BinPacker';
-import { cutOutline, generateSVG } from '../svg/SvgEngine';
+import { packPanels, packPanelsByThickness } from '../svg/BinPacker';
+import { cutOutline, generateGroupedSVG, generateSVG } from '../svg/SvgEngine';
 
 describe('SvgEngine', () => {
   it('generates a valid svg document with at least one path', () => {
@@ -62,5 +62,35 @@ describe('cutOutline (kerf and fit clearance)', () => {
       const slotAfterCut = 4 - grow + kerf;
       expect(slotAfterCut - tabAfterCut).toBeCloseTo(clearance, 9);
     }
+  });
+});
+
+describe('real size of the exported file', () => {
+  /** Millimetres on paper for one unit of the drawing, across and down. */
+  const scale = (svg: string) => {
+    const [, , w, h] = svg.match(/viewBox="([^"]+)"/)![1].split(' ').map(Number);
+    const [, mmW, mmH] = svg.match(/<svg[^>]* width="([\d.]+)mm" height="([\d.]+)mm"/)!.map(Number);
+    return { across: mmW / w, down: mmH / h };
+  };
+
+  const sheets = [
+    { size: 'A4', width: 297, height: 210 },
+    { size: 'A3', width: 420, height: 297 },
+    { size: 'A1', width: 841, height: 594 },
+    { size: 'custom', width: 333.5, height: 612 },
+  ] as const;
+
+  it.each(sheets)('one unit is one millimetre on a $size sheet', sheet => {
+    const params = defaultBoxParams();
+    const config = { ...defaultSheetConfig(), ...sheet };
+    const { panels } = buildBoxGeometry(params);
+
+    const single = scale(generateSVG(packPanels(panels, config), params));
+    expect(single.across).toBeCloseTo(1, 9);
+    expect(single.down).toBeCloseTo(1, 9);
+
+    const grouped = scale(generateGroupedSVG(packPanelsByThickness(panels, config), params));
+    expect(grouped.across).toBeCloseTo(1, 9);
+    expect(grouped.down).toBeCloseTo(1, 9);
   });
 });

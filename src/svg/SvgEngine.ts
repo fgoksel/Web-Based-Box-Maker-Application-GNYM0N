@@ -258,9 +258,14 @@ export function generateSVG(
     ? `  <!-- OVERFLOW (${overflow.length}): ${overflow.map(p => '#' + p.panel.sequenceNumber + ' ' + p.panel.name).join(', ')} -->\n`
     : '';
 
+  // The page is the sheet plus a margin for its measurements. The viewBox and the size in mm must be the same, so
+  // that one unit of the drawing is one millimetre and every part is cut at its real size.
+  const pageW = sw + 20;
+  const pageH = sh + 20;
+
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!-- Web-Based Box Maker | Author: Ferhat Göksel | Sheet:${sw}x${sh}mm | Parts:${active.length}/${placed.length} | Efficiency:${(efficiency * 100).toFixed(1)}% | Kerf:${params.material.kerf}mm | Fit clearance:${params.material.fitClearance}mm | Cut:${f(cutLength)}mm | Travel:${f(travel)}mm | Order:${cutting.optimise ? 'optimised' : 'listed'}${commonNote} | ${new Date().toISOString()} -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ${sw + 20} ${sh + 20}" width="${sw}mm" height="${sh}mm">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ${pageW} ${pageH}" width="${pageW}mm" height="${pageH}mm">
   <rect x="0" y="0" width="${f(sw)}" height="${f(sh)}" fill="#fafaf8" stroke="#cccccc" stroke-width="0.4"/>
 ${overflowComment}${paths}${engraveGroup}  <g id="labels">
   ${labels}
